@@ -5,6 +5,7 @@ Run these commands from the repository root. They use only Node.js and Python st
 ```sh
 node tests/test_trial_order.cjs
 node tests/test_experiment_interactions.cjs
+node tests/test_incident_markers.cjs
 node tests/test_label_similarity.cjs
 node tests/test_pair_sync.cjs
 node tests/test_test_condition.cjs
@@ -17,6 +18,10 @@ python3 -B -m unittest discover -s tests -p 'test_*.py' -v
 - Phase 1 panel checks reuse each role's display across target → filler → target trials in both conditions, covering label entry, discussion and private choice. They verify the filler-specific class, the existing filler/strategy text, the return to the default target panel, no participant panels, and the default Phase 2 filler panel before and after a term arrives. Browser rendering of the yellow/blue colors still needs a visual check.
 - Label-similarity checks cover Unicode normalization and code-point edit distance, generated distance comparisons, compound reversal with linking elements (including `CDPFANNE → PFANNENCD`), and negative cases such as arbitrary anagrams. Interaction checks cover all traffic-light colors, the condition/filler rules, manual feedback choices, confederate-only diagnostics and single submission per attempt. Missing/throwing similarity helpers are checked in both role orders to ensure received words and feedback remain usable and exact-use data still completes on both computers. The interaction harness loads the helper through the path declared in the actual HTML.
 - Test condition checks cover role/test visibility, URL validation, both startup orders, delayed synchronization, matching data and condition-specific feedback.
-- Server startup tests check optional ports, browser opening after binding, bind failures and interruption cleanup.
+- Server startup tests check optional ports, browser opening after binding, bind failures and interruption cleanup. On Windows with LibreOffice installed, a test also runs the batch launcher with an isolated PATH to verify the fallback interpreter and launch arguments.
+- The interaction harness checks confederate-only incident context changes, waits, retries and final access. Marker tests run the real client helper with simulated storage and transport, including reordered receipts, outages and relaunch.
+- The incident HTTP tests use temporary directories and a local Python server. If PHP CLI is on PATH, the same core checks run against PHP. They cover PIN checks, live/test and session isolation, deduplication, corrections, manual events, corrupt files and failed writes.
 
-These checks do not render browser layout or execute the Windows batch launcher. Verify long-label wrapping, native typing/pasting and a full session on both Windows lab computers before collecting data.
+For a browser check, run a paired one-picture test. Click the flag while typing and verify focus stays in the word field. Mark a second event during Phase 2 and leave it uncategorised. Confirm the participant sees no controls. Once the final room-change screen persists, try a wrong PIN and then the correct one via **⋯**. Edit the category, severity and note, add a missed incident, save and reopen. Check that the neutral message returns and the report survives reopening.
+
+Verify browser layout, native typing/pasting and a full session on both Windows lab computers before collecting data.

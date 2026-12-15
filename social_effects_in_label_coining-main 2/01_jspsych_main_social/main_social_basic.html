@@ -37,6 +37,8 @@
     <script src="resources/label_similarity.js"></script>
     <!-- communication with the partner's browser - the ONLY place that talks to sync/sync.php -->
     <script src="resources/pair_sync.js"></script>
+    <script src="resources/incident_log.js"></script>
+    <link href="resources/incident_log.css" rel="stylesheet">
 
     <style>
         .screen { max-width: 900px; width: 100%; box-sizing: border-box; margin: 0 auto; text-align: center;
@@ -316,6 +318,18 @@
         // test runs (&n=...): a subset of the items, chosen by pair ID - other pair IDs give other items
         if (N_OVERRIDE > 0) concepts = seededShuffle(concepts, pairID).slice(0, N_OVERRIDE);
 
+        // Markers are independent of trial completion, the shared pair state and the response CSV.
+        var incidents = isConf && typeof IncidentLog !== 'undefined' ? IncidentLog.create({
+            pair: pairID, start: START_TIME, test: TEST_MODE, concepts: concepts, jsPsych: jsPsych,
+        }) : null;
+        function incidentContext(phase, step, screenName, c, attempt) {
+            if (incidents) incidents.setContext({
+                phase: phase, step: step, screen: screenName,
+                concept_nr: c ? c.concept_nr : null, concept_id: c ? c.concept_id : null,
+                attempt: attempt || null,
+            });
+        }
+
         var phase1Order = orderConcepts(concepts, pairID * 10 + 1);
         var phase2Transition = separatePhaseOrders(phase1Order, orderConcepts(concepts, pairID * 10 + 2), pairID * 10 + 2);
         var phase2Order = phase2Transition.order;
@@ -527,6 +541,11 @@
                 stimulus: '<div class="instructions">' + html + '</div>',
                 choices: ['Weiter'],
                 data: Object.assign({ phase: 'instructions' }, data || {}),
+                on_load: function () {
+                    if (!data || data.step !== 'phase3') {
+                        incidentContext('instructions', data ? data.step : 'intro', 'instructions');
+                    }
+                },
             };
         }
 
@@ -541,6 +560,7 @@
                 type: jsPsychPairTrial,
                 data: { phase: 'save' },
                 render: function (el, ctx) {
+                    if (incidents) incidents.hide();
                     var filename = PATHS.filePrefix + pairID + '_' + role + '_' + START_TIME + '.csv';
                     if (isFinal) showWaiting(el, 'Daten werden gespeichert …');
                     var body = new URLSearchParams({ filename: filename, filedata: jsPsych.data.get().csv() });
@@ -581,7 +601,9 @@
                     'Alle ausgewählten Bilder bleiben erhalten.</p>' : '') +
                 (isConf && !labelSimilarityReady() ? '<p style="color:#c62828">Die Ampel-Prüfung wurde nicht geladen. ' +
                     'Bitte prüfe, ob resources/label_similarity.js auf dem Server vorhanden ist, und lade die Seite neu. ' +
-                    'Ohne diese Datei ist nur manuelles Feedback möglich.</p>' : ''),
+                    'Ohne diese Datei ist nur manuelles Feedback möglich.</p>' : '') +
+                (isConf && !incidents ? '<p style="color:#c62828">Das Versuchsprotokoll ist nicht verfügbar. ' +
+                    'Bitte prüfe resources/incident_log.js vor dem Start.</p>' : ''),
             choices: ['Start'],
             data: { phase: 'setup' },
         };
@@ -657,9 +679,11 @@
                 type: jsPsychPairTrial,
                 data: Object.assign({ phase: 'phase1', step: 'label' }, conceptData(c)),
                 render: function (el, ctx) {
+                    incidentContext('phase1', 'label', 'waiting_for_start', c);
                     showWaiting(el, 'Warte auf die andere Person …');
                     // both see the same image at the same time
                     PairSync.waitForPartner('phase1_start_c' + c.concept_nr, function () {
+                        incidentContext('phase1', 'label', 'label_entry', c);
                         var t0 = performance.now();
                         var timeExceeded = false;
                         var labelSubmitted = false;
@@ -679,6 +703,7 @@
                         onLabelSubmit(el, function (label) {
                             labelSubmitted = true;
                             var rt = Math.round(performance.now() - t0);
+                            incidentContext('phase1', 'label', 'waiting_for_label', c);
                             showWaiting(el, 'Warte auf die Eingabe der anderen Person …');
                             PairSync.sendValue('phase1_label_c' + c.concept_nr, label);
                             PairSync.getPartnerValue('phase1_label_c' + c.concept_nr, function (partnerLabel) {
@@ -708,6 +733,7 @@
                 type: jsPsychPairTrial,
                 data: Object.assign({ phase: 'phase1', step: 'discussion' }, conceptData(c)),
                 render: function (el, ctx) {
+                    incidentContext('phase1', 'discussion', 'discussion', c);
                     var p = phase1[c.concept_nr];
                     var own = isConf ? p.confederate_label : p.naive_label;
                     var partner = isConf ? p.naive_label : p.confederate_label;
@@ -735,6 +761,7 @@
                         confirmed = true;
                         button.disabled = true;
                         button.textContent = 'Warte auf die andere Person …';
+                        incidentContext('phase1', 'discussion', 'waiting_for_discussion', c);
                         PairSync.waitForPartner(doneKey, function () {
                             ctx.finish({ own_label: own, partner_label: partner, ended_by: reason });
                         });
@@ -755,6 +782,7 @@
                 type: jsPsychPairTrial,
                 data: Object.assign({ phase: 'phase1', step: 'choice' }, conceptData(c)),
                 render: function (el, ctx) {
+                    incidentContext('phase1', 'choice', 'choice', c);
                     var t0 = performance.now();
                     var p = phase1[c.concept_nr];
                     var own = isConf ? p.confederate_label : p.naive_label;
@@ -779,6 +807,7 @@
                         btn.addEventListener('click', function () {
                             var o = options[parseInt(btn.dataset.i)];
                             var rt = Math.round(performance.now() - t0);
+                            incidentContext('phase1', 'choice', 'waiting_for_choice', c);
                             showWaiting(el, 'Warte auf die Wahl der anderen Person …');
                             PairSync.sendValue('phase1_choice_c' + c.concept_nr, o.label);
                             PairSync.getPartnerValue('phase1_choice_c' + c.concept_nr, function (partnerChoice) {
@@ -818,6 +847,7 @@
                 },
                 choices: ['Weiter'],
                 data: Object.assign({ phase: 'phase1', step: 'reveal' }, conceptData(c)),
+                on_load: function () { incidentContext('phase1', 'reveal', 'reveal', c); },
             };
         }
 
@@ -866,6 +896,7 @@
             type: jsPsychPairTrial,
             data: { phase: 'phase2', step: 'instructions_ready' },
             render: function (el, ctx) {
+                incidentContext('phase2', 'instructions_ready', 'waiting_for_instructions');
                 showWaiting(el, 'Warte, bis die andere Person die Anleitung gelesen und auf „Weiter“ geklickt hat …');
                 PairSync.waitForPartner('phase2_instructions_done', function () { ctx.finish(); });
             },
@@ -892,6 +923,7 @@
                     var done = function (term, feedback, rt, extra) {
                         st.attempt = attempt;
                         st.done = feedback === 'richtig';
+                        incidentContext('phase2', 'attempt', 'feedback', c, attempt);
                         el.innerHTML = screen((isConf ? '' : imageHTML(c)) + feedbackHTML(feedback, isLast));
                         var nextButton = el.querySelector('#feedback-next');
                         var confirmed = false;
@@ -900,6 +932,7 @@
                             confirmed = true;
                             nextButton.disabled = true;
                             nextButton.textContent = 'Warte auf die andere Person …';
+                            incidentContext('phase2', 'attempt', 'waiting_for_feedback', c, attempt);
                             PairSync.waitForPartner('phase2_feedback_done_' + key, function () {
                                 ctx.finish(Object.assign({
                                     attempt: attempt,
@@ -928,6 +961,7 @@
                             });
                         });
                     } else {
+                        incidentContext('phase2', 'attempt', 'waiting_for_label', c, attempt);
                         var originalLabel = (phase1[c.concept_nr] || {}).naive_label;
                         var originalLabelHTML = '<p>Ursprünglicher Begriff der VP aus Teil 1:<br><b>' +
                             caps(originalLabel || '—') + '</b></p>';
@@ -938,6 +972,7 @@
                                 originalLabelHTML + assignedLabelHTML) +
                             '<p class="waiting">Warte auf den Begriff der VP …</p>');
                         PairSync.getPartnerValue('phase2_term_' + key, function (term) {
+                            incidentContext('phase2', 'attempt', 'decision', c, attempt);
                             var t0 = performance.now();
                             var assessment = phase2ConfederateAssessment(c, term);
                             var recommended = assessment.recommended_feedback;
@@ -988,6 +1023,7 @@
             type: jsPsychPairTrial,
             data: { phase: 'phase2', step: 'end' },
             render: function (el, ctx) {
+                if (incidents) incidents.hide();
                 showWaiting(el);
                 PairSync.waitForPartner('phase2_end', function () {
                     el.innerHTML = '<div class="instructions">' + (isConf
@@ -1054,6 +1090,7 @@
                   '<p>Bitte bleib noch kurz sitzen und warte auf die Versuchsleitung.</p>',
             choices: [],
             data: { phase: 'end' },
+            on_load: function () { if (incidents) incidents.showAccess(); },
         };
 
         //-------------------------------------------------------------------------------------------------------------------------------------------------------------------------//

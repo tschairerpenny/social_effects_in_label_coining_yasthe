@@ -24,6 +24,8 @@ The experiment retains its existing folder name, including the space and trailin
 │       ├── resources/
 │       │   ├── experiment_config.js    # Conditions, timing, ordering and confederate script
 │       │   ├── label_similarity.js      # Spelling distance and compound-part reversal hints
+│       │   ├── incident_log.js          # Confederate flag menu, pending markers and review
+│       │   ├── incident_log.css         # Discreet controls and review dialog
 │       │   ├── pair_sync.js            # Handshake, polling, retries and shared-step barriers
 │       │   └── plugin-pair-trial.js     # Custom jsPsych screens and timer cleanup
 │       ├── jspsych/                    # Bundled jsPsych 7.3.0 and plugins
@@ -33,6 +35,7 @@ The experiment retains its existing folder name, including the space and trailin
 │       │   └── pictures/               # Bundled images; 20 referenced by concepts.csv
 │       ├── save_data.php               # CSV saving on a PHP host
 │       ├── save_data_test.php          # Separate test CSV saving on a PHP host
+│       ├── incidents.php               # Incident logging and PIN checks on a PHP host
 │       ├── sync/
 │       │   ├── sync.php                # Pair-state endpoint on a PHP host
 │       │   └── state/                  # Ordinary-session pair-state JSON files
@@ -87,6 +90,16 @@ The launcher also exposes the test condition selector when **Confederate** and *
 
 After Phase 2, the confederate's transition and persistent final screen give the same neutral instructions to leave the room, contact the experimenter and continue the last part in another room. Before leaving, the confederate should wait for saving and fullscreen exit to finish, acknowledge any download-fallback warning with **Weiter**, and leave the room-change instructions visible. The participant waits until alone before clicking **Weiter** to enter Phase 3.
 
+### Recording incidents
+
+On the confederate's screen, click the small flag in the upper right to capture the current time and screen, then select an icon. English tooltips identify the six categories. Clicking outside the menu keeps the marker without a category. Marking an incident leaves the timer and responses alone.
+
+The server saves the markers even if nobody returns to review them. For serious cases, leave the final browser tab open and keep the server running. After the participant leaves, click **⋯** at the bottom right of the confederate's room-change screen and enter the staff PIN. Add optional notes, correct categories, assess severity, flag accidental clicks or add missed events. **Speichern und abschließen** saves the edits and restores the room-change message.
+
+The Python server writes `incidents/incidents_<pair>_<confederate start>.json` or the equivalent in `incidents_test/` one directory above the served experiment. The [experiment guide](<social_effects_in_label_coining-main 2/01_jspsych_main_social/README.md#incident-log>) explains the categories, retry behaviour, data fields and private PHP storage configuration.
+
+### Conditions
+
 Pair IDs cycle through the following assignments:
 
 | Pair ID | Assertiveness on targets | Label list |
@@ -120,7 +133,7 @@ Confederate browser ──┘
 
 `pair_sync.js` supplies a fresh-session handshake, polling and barriers that wait for both roles. Failed requests retry automatically. Each discussion and feedback step has its own key. Discussion rows record the local completion trigger as `ended_by=confirmed` or `ended_by=timeout`.
 
-`local_server.py` serves the files and implements the `sync/sync.php`, `save_data.php` and `save_data_test.php` routes in Python; it does not execute PHP. For deployment on a PHP host, the included PHP scripts provide those endpoints instead. Create writable `data/`, `data_test/`, `sync/state/` and `sync/state_test/` directories on that host.
+`local_server.py` serves the experiment assets and implements `sync/sync.php`, `save_data.php`, `save_data_test.php` and `incidents.php` in Python. For deployment on a PHP host, the included PHP scripts provide those endpoints. Create writable `data/`, `data_test/`, `sync/state/` and `sync/state_test/` directories on that host. Keep incident logs outside the document root.
 
 The basic experiment saves after Phase 1, Phase 2 and at completion, updating the same file for each role and browser start time:
 
@@ -146,6 +159,7 @@ Run from the repository root with Node.js and Python 3. The tests use standard l
 ```sh
 node tests/test_trial_order.cjs
 node tests/test_experiment_interactions.cjs
+node tests/test_incident_markers.cjs
 node tests/test_label_similarity.cjs
 node tests/test_pair_sync.cjs
 node tests/test_test_condition.cjs

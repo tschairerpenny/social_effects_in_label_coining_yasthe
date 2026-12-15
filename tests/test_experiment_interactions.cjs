@@ -110,13 +110,13 @@ function flatten(nodes) {
     return nodes.flatMap(node => node.timeline ? [node, ...flatten(node.timeline)] : [node]);
 }
 
-function createPair({ pairID = 1, limit = 40, rows = ROWS, similarityLimit } = {}) {
+function createPair({ pairID = 1, limit = 40, rows = ROWS, similarityLimit, test = true, createIncidentLog } = {}) {
     const pair = { bus: new PairBus() };
     for (const role of ROLES) {
         const view = { role, now: 1000, timeline: null };
         const sandbox = {
             URLSearchParams,
-            window: { location: { search: '?role=' + role + '&pair=' + pairID + '&test=1' } },
+            window: { location: { search: '?role=' + role + '&pair=' + pairID + (test ? '&test=1' : '') } },
             document: { body: new Element() },
             // Prevent automatic loading; call runExperiment below with controlled stimuli.
             fetch: () => new Promise(() => {}),
@@ -133,6 +133,7 @@ function createPair({ pairID = 1, limit = 40, rows = ROWS, similarityLimit } = {
                 run: timeline => { view.timeline = timeline; },
             }),
         };
+        if (createIncidentLog) sandbox.IncidentLog = { create: options => createIncidentLog(role, options) };
         view.context = vm.createContext(sandbox);
         vm.runInContext(CONFIG_SCRIPT, view.context, { filename: 'experiment_config.js' });
         vm.runInContext(SIMILARITY_SCRIPT, view.context, { filename: 'label_similarity.js' });
@@ -489,12 +490,127 @@ function finishTrafficResponse(pair, frames, feedback, firstRole = 'naive', conc
     return frames.confederate.finished[0];
 }
 
+function checkIncidentContext(test) {
+    assert.match(HTML.slice(0, HTML.indexOf('function runExperiment(')),
+        /<script\b[^>]*\bsrc="resources\/incident_log\.js(?:\?[^"]*)?"/);
+    const sessions = [];
+    const events = [];
+    const pair = createPair({
+        pairID: 47, test,
+        createIncidentLog(role, options) {
+            sessions.push({ role, options });
+            return {
+                setContext: context => events.push({ ...context }),
+                hide: () => events.push('hidden'),
+                showAccess: () => events.push('access'),
+            };
+        },
+    });
+    const { naive, confederate } = pair;
+    assert.deepEqual(sessions.map(session => session.role), ['confederate']);
+    assert.deepEqual(events, [], 'controls stay inactive through setup');
+    for (const role of ROLES) assert.doesNotMatch(pair[role].timeline[0].stimulus, /incident_log/);
+    const { options } = sessions[0];
+    assert.equal(options.pair, 47);
+    assert.equal(options.test, test);
+    assert.equal(options.start, confederate.context.START_TIME);
+    assert.equal(typeof options.jsPsych.run, 'function');
+    assert.deepEqual(Array.from(options.concepts, c => c.concept_id), ROWS.map(row => row.concept_id));
+    const expect = (phase, step, screen, concept_nr = null, attempt = null) => {
+        const concept_id = ROWS.find(row => Number(row.concept_nr) === concept_nr)?.concept_id ?? null;
+        assert.deepEqual(events.at(-1), { phase, step, screen, concept_nr, concept_id, attempt });
+    };
+    const instructions = step => {
+        confederate.find('instructions', step, null).on_load();
+        expect('instructions', step || 'intro', 'instructions');
+    };
+    const saves = confederate.timeline.filter(node => node.data?.phase === 'save');
+    const checkSave = index => {
+        const before = events.length;
+        render(confederate, saves[index]);
+        assert.deepEqual(events.slice(before), ['hidden'], 'hide the marker as soon as saving starts');
+    };
+
+    instructions();
+    instructions('phase1');
+    const entry = render(confederate, confederate.find('phase1', 'label'));
+    expect('phase1', 'label', 'waiting_for_start', 1);
+    const otherEntry = render(naive, naive.find('phase1', 'label'));
+    expect('phase1', 'label', 'label_entry', 1);
+    fill(entry, 'Wasserklavier', 'enter');
+    expect('phase1', 'label', 'waiting_for_label', 1);
+    fill(otherEntry, 'Mein Wort');
+    const discussion = render(confederate, confederate.find('phase1', 'discussion'));
+    expect('phase1', 'discussion', 'discussion', 1);
+    if (test) discussion.expire();
+    else discussion.el.querySelector('#discussion-done').click();
+    expect('phase1', 'discussion', 'waiting_for_discussion', 1);
+    render(naive, naive.find('phase1', 'discussion')).el.querySelector('#discussion-done').click();
+    const choice = render(confederate, confederate.find('phase1', 'choice'));
+    expect('phase1', 'choice', 'choice', 1);
+    choice.el.querySelectorAll('button[data-i]')[0].click();
+    expect('phase1', 'choice', 'waiting_for_choice', 1);
+    render(naive, naive.find('phase1', 'choice')).el.querySelectorAll('button[data-i]')[1].click();
+    confederate.find('phase1', 'reveal').on_load();
+    expect('phase1', 'reveal', 'reveal', 1);
+    checkSave(0);
+
+    instructions('phase2');
+    render(confederate, confederate.find('phase2', 'instructions_ready', null));
+    expect('phase2', 'instructions_ready', 'waiting_for_instructions');
+    render(naive, naive.find('phase2', 'instructions_ready', null));
+    // The four screens of one attempt share a single jsPsych trial and change before it finishes.
+    for (const [concept, attempt, feedback] of [[17, 1, 'falsch'], [17, 2, 'richtig'], [2, 1, 'richtig']]) {
+        const trial = render(confederate, confederate.find('phase2', 'attempt', concept));
+        const expectScreen = screen => expect('phase2', 'attempt', screen, concept, attempt);
+        expectScreen('waiting_for_label');
+        const other = render(naive, naive.find('phase2', 'attempt', concept));
+        fill(other, 'Mein Wort');
+        expectScreen('decision');
+        trial.el.querySelectorAll('button[data-fb]').find(button => button.dataset.fb === feedback).click();
+        expectScreen('feedback');
+        trial.el.querySelector('#feedback-next').click();
+        expectScreen('waiting_for_feedback');
+        assert.equal(trial.finished.length, 0);
+        other.el.querySelector('#feedback-next').click();
+        assert.equal(other.finished[0].attempt, attempt);
+        assert.equal(other.finished[0].feedback, feedback);
+    }
+    checkSave(1);
+    const beforeEnd = events.length;
+    const end = render(confederate, confederate.find('phase2', 'end', null));
+    const otherEnd = render(naive, naive.find('phase2', 'end', null));
+    assert.equal(end.finished.length, 1);
+    assert.deepEqual(events.slice(beforeEnd), ['hidden']);
+    otherEnd.el.querySelector('#go').click();
+    checkSave(2);
+    assert.ok(!events.includes('access'), 'review access must wait for the persistent final screen');
+    const final = confederate.timeline.at(-1);
+    assert.match(final.stimulus, /verlasse jetzt den Raum/);
+    final.on_load();
+    assert.equal(events.at(-1), 'access');
+    const count = events.length;
+    fill(render(naive, naive.find('phase3', 'label')), 'Privat');
+    naive.timeline.at(-1).on_load?.();
+    assert.equal(events.length, count, 'participant activity cannot change incident controls');
+    assert.deepEqual(sessions.map(session => session.role), ['confederate']);
+}
+
 function run() {
     const checks = [];
     const check = (name, callback) => {
         try { callback(); checks.push(name); }
         catch (error) { error.message = name + ': ' + error.message; throw error; }
     };
+    for (const test of [false, true]) {
+        check('confederate incident context across screens, retries and final access, test=' + test,
+            () => checkIncidentContext(test));
+    }
+    check('a missing incident helper only warns the confederate at setup', () => {
+        const pair = createPair();
+        assert.match(pair.confederate.timeline[0].stimulus, /incident_log\.js/);
+        assert.doesNotMatch(pair.naive.timeline[0].stimulus, /incident_log|Versuchsprotokoll/);
+    });
     for (const kind of ['phase1_naive', 'phase1_confederate', 'phase2', 'phase3']) {
         check('shared input validation: ' + kind, () => checkInputValidation(kind));
     }

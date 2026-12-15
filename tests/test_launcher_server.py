@@ -1,8 +1,12 @@
-"""Startup regression checks; Windows batch execution still needs a Windows PC."""
+"""Server startup checks, including Windows interpreter selection where available."""
 import contextlib
 import importlib.util
 import io
+import os
 from pathlib import Path
+import shutil
+import subprocess
+import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
@@ -19,6 +23,34 @@ SPEC.loader.exec_module(server_module)
 
 
 class ServerStartupTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == "nt", "Windows batch launcher")
+    def test_batch_uses_bundled_python_without_path_or_uv(self):
+        bundled = Path(os.environ["ProgramFiles"]) / "LibreOffice" / "program" / "python.exe"
+        if not bundled.is_file():
+            self.skipTest("LibreOffice Python is not installed")
+        with tempfile.TemporaryDirectory(prefix="lab launcher ") as tmp:
+            folder = Path(tmp)
+            shutil.copyfile(SERVER_PATH.with_name("start_local.bat"), folder / "start_local.bat")
+            shutil.copyfile(SERVER_PATH, folder / "server_impl.py")
+            # Run the real import probe, then record the launch without binding a port or opening a GUI.
+            (folder / "local_server.py").write_text(
+                "import server_impl, sys\n"
+                "if sys.argv[1:] == ['--help']:\n"
+                "    server_impl.main()\n"
+                "else:\n"
+                "    print('launch', *sys.argv[1:])\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [os.environ["COMSPEC"], "/d", "/c", "start_local.bat"],
+                cwd=folder, env=dict(os.environ, PATH=tmp, APPDATA=tmp),
+                input="\n", capture_output=True, text=True, timeout=15,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn(str(bundled), result.stdout)
+            self.assertIn("launch 8000 --open", result.stdout)
+
     def fake_server(self, port=8000):
         server = Mock(server_port=port)
         manager = Mock()

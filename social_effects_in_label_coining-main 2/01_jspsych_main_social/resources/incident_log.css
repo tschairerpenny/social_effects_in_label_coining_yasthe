@@ -1,0 +1,130 @@
+/* Outside the jsPsych trial container, so opening the menu never moves a response. */
+#incident-tools, #session-options {
+    position: fixed;
+    right: 14px;
+    z-index: 1000;
+}
+#incident-tools { top: 12px; }
+#session-options { bottom: 12px; }
+#incident-tools button, #session-options {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    background: transparent;
+    border: 0;
+    border-radius: 7px;
+    color: #777f87;
+    cursor: pointer;
+    padding: 0;
+}
+#incident-tools svg, #session-options svg { width: 19px; height: 19px; }
+#session-options svg { stroke-width: 3.5; color: #9299a1; }
+#incident-tools button:hover, #incident-tools button:focus-visible, #incident-flag[aria-expanded=true],
+#session-options:hover, #session-options:focus-visible {
+    color: #263745;
+    background: #edf1f4;
+}
+#incident-tools #incident-flag[data-status=saved] { background: #e2f2eb; color: #266d50; }
+#incident-flag[data-status=retry]::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #b66a16;
+}
+#incident-menu:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(3, 36px);
+    gap: 3px;
+    position: absolute;
+    right: 0;
+    top: 41px;
+    padding: 6px;
+    border: 1px solid #dfe4e8;
+    border-radius: 11px;
+    background: white;
+    box-shadow: 0 3px 14px #25394c1a;
+}
+#incident-menu button { color: #465563; }
+
+.session-dialog {
+    box-sizing: border-box;
+    color: #223141;
+    padding: 26px;
+    width: min(360px, 94vw);
+    border: 1px solid #dce1e6;
+    border-radius: 14px;
+    box-shadow: 0 12px 64px #162c4233;
+    font: 15px/1.5 "Open Sans", sans-serif;
+    text-align: left;
+}
+.session-dialog::backdrop { background: #1c283859; }
+.session-dialog h2 { font-size: 20px; margin: 0; line-height: 1.4; }
+.session-dialog h3 { font-size: 16px; margin: 0; font-variant-numeric: tabular-nums; }
+.session-dialog input, .session-dialog button, .session-dialog select, .session-dialog textarea {
+    font: inherit;
+    color: inherit;
+    accent-color: #235e69;
+    background: white;
+    border: 1px solid #bac5cf;
+    border-radius: 7px;
+    box-sizing: border-box;
+    padding: 8px 11px;
+}
+.session-dialog input[type=password] {
+    width: 100%;
+    margin: 18px 0 22px;
+    letter-spacing: 8px;
+    text-align: center;
+    font-size: 22px;
+}
+.session-dialog [role=alert] { color: #a42d26; margin: 0 0 14px; }
+.session-dialog [role=alert]:empty { display: none; }
+.session-dialog footer, .incident-report header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+}
+.session-dialog button { cursor: pointer; font-weight: 600; }
+.session-dialog button:hover { background: #edf2f5; }
+.session-dialog button[type=submit] { background: #205a65; border-color: #205a65; color: white; }
+.session-dialog button[type=submit]:hover { background: #19444c; }
+.session-dialog button:disabled, .session-dialog form[inert] { opacity: .7; }
+.incident-report { width: min(820px, 96vw); max-height: 94vh; padding: 0; }
+.incident-report form { display: flex; flex-direction: column; max-height: 93vh; }
+.incident-report header, .incident-report footer { padding: 16px 24px; }
+.incident-report header span, .incident-summary span { color: #566779; font-size: 14px; }
+.incident-report section {
+    overflow: auto;
+    padding: 16px 24px;
+    background: #f3f6f8;
+    border-block: 1px solid #e0e6ea;
+}
+.incident-report article {
+    padding: 18px;
+    border: 1px solid #dce3e9;
+    background: white;
+    border-radius: 9px;
+}
+.incident-report article + article { margin-top: 12px; }
+.incident-summary, .incident-fields { display: flex; align-items: center; gap: 14px; }
+.incident-summary img { width: 64px; height: 60px; object-fit: contain; }
+.incident-fields { margin-top: 14px; flex-wrap: wrap; align-items: end; }
+.incident-fields label { font-size: 14px; max-width: 100%; }
+.incident-fields select { display: block; margin-top: 4px; max-width: 100%; padding: 7px; }
+.incident-fields label:has(input[type=checkbox]) { align-self: center; cursor: pointer; }
+.incident-report summary { margin-top: 12px; color: #205a65; cursor: pointer; font-size: 14px; }
+.incident-report textarea { width: 100%; margin-top: 8px; resize: vertical; }
+.incident-report .incident-add { margin-right: auto; }
+.incident-report [role=alert] { margin: 12px 24px 0; }
+@media (max-width: 580px) {
+    .incident-report header, .incident-report section, .incident-report footer { padding: 12px; }
+    .incident-report article { padding: 12px; }
+    .incident-report form { display: block; }
+}
