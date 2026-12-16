@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vorschau – Fragen zu deiner Persönlichkeit</title>
+    <script src="jspsych/jspsych.js"></script>
+    <script src="resources/plugin-pair-trial.js"></script>
+    <script src="resources/personality_questionnaire.js"></script>
+    <link href="jspsych/jspsych.css" rel="stylesheet">
+    <link href="resources/personality_questionnaire.css" rel="stylesheet">
+    <style>
+        body { margin: 0; }
+        .preview-banner { padding: 10px 20px; background: #eef2f5; color: #44505c; text-align: center;
+                          font: 14px/1.4 Arial, sans-serif; }
+        #preview-experiment { min-height: calc(100vh - 40px); }
+    </style>
+</head>
+<body>
+    <div class="preview-banner">Vorschau · Einführung und zwei Seiten mit je sechs Aussagen · Keine Speicherung auf dem Server</div>
+    <div id="preview-experiment"></div>
+    <script>
+        var jsPsych = initJsPsych({ display_element: 'preview-experiment' });
+        var timeline = [PersonalityQuestionnaire.createIntroduction(jsPsychPairTrial)]
+            .concat(PersonalityQuestionnaire.createTimeline(jsPsychPairTrial));
+        timeline.push({
+            type: jsPsychPairTrial,
+            data: { phase: 'preview_end' },
+            render: function (el) {
+                el.innerHTML = '<section class="personality-questionnaire">' +
+                    '<h2>Vorschau abgeschlossen</h2>' +
+                    '<p>Du hast beide Seiten gesehen. Die Beispielantworten können als CSV heruntergeladen werden.</p>' +
+                    '<button id="preview-download" class="jspsych-btn">Beispieldaten herunterladen</button> ' +
+                    '<button id="preview-restart" class="jspsych-btn">Vorschau neu starten</button></section>';
+                el.querySelector('#preview-download').addEventListener('click', function () {
+                    jsPsych.data.get().localSave('csv', 'PREVIEW_personality.csv');
+                });
+                el.querySelector('#preview-restart').addEventListener('click', function () { window.location.reload(); });
+            },
+        });
+        jsPsych.run(timeline);
+    </script>
+</body>
+</html>

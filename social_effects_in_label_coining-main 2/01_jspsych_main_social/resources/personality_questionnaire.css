@@ -1,0 +1,55 @@
+.personality-questionnaire {
+    width: min(1080px, 94vw);
+    box-sizing: border-box;
+    margin: 20px auto;
+    color: #242424;
+    text-align: left;
+    font-family: "Open Sans", Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.45;
+}
+.personality-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; }
+.personality-heading h2 { margin: 0; font-size: 26px; font-weight: 600; }
+.personality-page { flex-shrink: 0; color: #606060; font-size: 15px; }
+.personality-instructions { margin: 12px 0 22px; }
+.personality-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.personality-table th { font-weight: 400; }
+.personality-table thead th { width: 12%; padding: 8px 5px 13px; vertical-align: top; text-align: center; }
+.personality-table thead .personality-statement-heading { width: 40%; vertical-align: bottom; text-align: left; color: #606060; }
+.personality-scale-number { display: block; font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+.personality-scale-label { display: block; font-size: 14px; line-height: 1.3; }
+.personality-table tbody tr { border-top: 1px solid #d8d8d8; }
+.personality-table tbody tr:last-child { border-bottom: 1px solid #d8d8d8; }
+.personality-table tbody tr:nth-child(odd) { background: #f7f7f7; }
+.personality-table tbody th { padding: 15px 14px 15px 10px; text-align: left; }
+.personality-item-number { color: #737373; margin-right: 4px; }
+.personality-table td { padding: 0; text-align: center; }
+.personality-option { display: flex; justify-content: center; align-items: center; min-height: 56px; width: 100%; cursor: pointer; }
+.personality-option input { width: 21px; height: 21px; margin: 0; accent-color: #3c5976; cursor: pointer; }
+.personality-option input:focus-visible { outline: 3px solid #3c5976; outline-offset: 4px; }
+.personality-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 20px; }
+#personality-error { margin: 0; color: #b71c1c; font-size: 15px; }
+.personality-next.jspsych-btn { font-size: 17px; padding: 9px 28px; margin: 0; }
+.personality-mobile-label { display: none; }
+.personality-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.personality-introduction { width: min(780px, 94vw); line-height: 1.5; }
+.personality-introduction h2 { margin: 0 0 20px; font-size: 26px; font-weight: 600; }
+.personality-introduction p { margin: 16px 0; }
+.personality-introduction ol { margin: 0 0 16px; padding-left: 26px; }
+.personality-introduction li { padding-left: 4px; }
+
+@media (max-width: 700px) {
+    .personality-questionnaire { font-size: 16px; margin: 16px auto; }
+    .personality-heading { align-items: flex-start; gap: 12px; }
+    .personality-heading h2 { font-size: 22px; }
+    .personality-page { padding-top: 3px; font-size: 13px; }
+    .personality-instructions { margin-bottom: 16px; }
+    .personality-table thead { display: none; }
+    .personality-table, .personality-table tbody { display: block; }
+    .personality-table tbody tr { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 12px 8px; }
+    .personality-table tbody th { grid-column: 1 / -1; padding: 0 2px 12px; }
+    .personality-table td { display: block; }
+    .personality-option { flex-direction: column; justify-content: flex-start; gap: 7px; padding: 5px 2px; box-sizing: border-box; }
+    .personality-mobile-label { display: block; font-size: 14px; }
+    .personality-mobile-label span { display: block; margin-top: 2px; font-size: 11px; line-height: 1.2; }
+}

@@ -16,6 +16,7 @@ const SIMILARITY_PATH = [...HTML.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g
     .map(match => match[1]).find(src => /(?:^|\/)label_similarity\.js(?:\?|$)/.test(src));
 const SIMILARITY_SCRIPT = SIMILARITY_PATH
     ? fs.readFileSync(path.join(EXPERIMENT, SIMILARITY_PATH.split('?')[0]), 'utf8') : '';
+const PERSONALITY_SCRIPT = fs.readFileSync(path.join(EXPERIMENT, 'resources/personality_questionnaire.js'), 'utf8');
 const ROLES = ['naive', 'confederate'];
 const ROWS = [
     { concept_nr: '1', concept_id: 'organ', image: '1.jpg', item_type: 'target', good_label: 'Rohrorgel', bad_label: 'Wasserklavier', middle_label: '' },
@@ -137,6 +138,7 @@ function createPair({ pairID = 1, limit = 40, rows = ROWS, similarityLimit, test
         view.context = vm.createContext(sandbox);
         vm.runInContext(CONFIG_SCRIPT, view.context, { filename: 'experiment_config.js' });
         vm.runInContext(SIMILARITY_SCRIPT, view.context, { filename: 'label_similarity.js' });
+        vm.runInContext(PERSONALITY_SCRIPT, view.context, { filename: 'personality_questionnaire.js' });
         view.context.CONFIG.text_input_max_length = limit;
         if (similarityLimit !== undefined) view.context.CONFIG.phase2_similarity_max_distance = similarityLimit;
         vm.runInContext(SCRIPT, view.context, { filename: 'main_social_basic.html' });

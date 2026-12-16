@@ -1,17 +1,19 @@
 # Main experiment: social influence on label adoption
 
-Two participants (a naive participant and a confederate) sit at two computers in the lab and take part in the same session. `main_social_basic.html` implements the three main phases and runs with the included local server. `main_social.html` is the separate scaffold for the full study, including consent, demographics and ID management; its remaining setup is described below. See the [repository README](../../README.md) for the fork's file map, quick start and implementation status.
+Two participants (a naive participant and a confederate) sit at two computers in the lab and take part in the same session. `main_social_basic.html` implements the three main phases followed by a two-page personality questionnaire for the participant, and runs with the included local server. `main_social.html` is the separate scaffold for the full study, including consent, demographics and ID management; its remaining setup is described below. See the [repository README](../../README.md) for the fork's file map, quick start and implementation status.
 
 ## Folder structure
 
 | Path | Content | Status |
 |---|---|---|
-| `main_social_basic.html` | The three main phases, paired across two browsers, without consent, questionnaires or ID allocation. | implemented |
+| `main_social_basic.html` | The three main phases, paired across two browsers, and a participant-only personality questionnaire; without consent, demographics or ID allocation. | implemented |
 | `main_social.html` | The experiment (jsPsych 7.2.3). Sections 0, 1 and 7 (ID, consent, saving) are written but need the infrastructure below; all other sections contain instructions marked `TODO`. | to do |
+| `personality_preview.html` | Interactive two-page personality questionnaire preview with sample CSV download, without session saves or pair synchronization. | implemented |
 | `resources/experiment_config.js` | Conditions, timing, text length, trial-order constraints, confederate behaviour and stimuli paths. | implemented |
 | `resources/label_similarity.js` | Phase 2 spelling distance and possible compound-part reversals for the confederate's traffic light. | implemented |
 | `resources/pair_sync.js` | Browser side of the communication between the two computers. | implemented |
 | `resources/incident_log.js`, `resources/incident_log.css` | Confederate-only marker and optional review on the persistent room-change screen. | implemented |
+| `resources/personality_questionnaire.js`, `resources/personality_questionnaire.css` | Exact personality items, original identifiers, form validation, response data and layout shared by the experiment and preview. | implemented |
 | `incidents.php` | Independent incident storage and server-side PIN verification. The local launcher implements this route in Python. | implemented |
 | `sync/sync.php` | Shared response store for a PHP server; `local_server.py` provides the same endpoint locally. | implemented |
 | `stimuli/concepts.csv` | 20 concepts from Exp2: 16 targets with good/bad labels and 4 fillers with middle labels, plus selection measures. Made by `../00_stimuli_selection/select_stimuli_main.py`. Read by the experiment. | done (provisional: Exp2 pilot ratings) |
@@ -21,9 +23,9 @@ Two participants (a naive participant and a confederate) sit at two computers in
 | `data/`, `data_test/`, `sync/state/`, `sync/state_test/` | Runtime output folders created by the local server; create writable folders when deploying with PHP. | created when used |
 | `ID_management/`, `ID_management_test/` | Pair-ID allocation for the full-study scaffold; copy and adapt from Exp2 as described below. | to add for full study |
 
-## Basic version: main phases only, run locally in the lab
+## Basic version: run locally in the lab
 
-`main_social_basic.html` contains only the three main phases (no consent, demographics, questionnaire or ID queue). It uses the same `PairSync` / `sync.php` architecture described below, and everything is loaded locally (no internet needed).
+`main_social_basic.html` contains the three main phases and the participant-only personality questionnaire (no consent, demographics or ID queue). It uses the same `PairSync` / `sync.php` architecture described below, and everything is loaded locally (no internet needed).
 
 1. Connect both computers to the same network. On **one** of them, double-click `start_local.bat`. It finds a working Python 3 interpreter and starts `local_server.py` (standard library only), which serves the experiment and handles synchronization, CSV saves and incident reports. The launcher reports an error and keeps the window open if Python is unavailable or the server exits. If Windows asks, allow network connections on the private lab network. The window prints the address for the other computer, e.g. `http://192.168.0.12:8000/main_social_basic.html`. Keep the server window open for the whole session.
 2. Open the page on both computers, choose the role (Versuchsperson / Confederate) and enter the **same pair ID** on both. Or open the URLs directly: `main_social_basic.html?role=naive&pair=1` and `...?role=confederate&pair=1`. Add `&test=1` for test runs (`data_test/`, `sync/state_test/`) and `&n=3` to use only 3 concepts.
@@ -96,6 +98,56 @@ Verify this transition in matched test sessions on both browsers:
 1. Finish Phase 2 and allow both saves and fullscreen exit to complete on the confederate's computer. Check that the room-change message remains visible without a role label or a statement that participation has ended.
 2. Leave that screen open while the participant clicks **Weiter** and begins Phase 3. Confirm the participant can name pictures privately and the confederate's screen retains the room-change message.
 3. Repeat with the confederate's `save_data_test.php` requests blocked in browser developer tools, keeping synchronization requests available. Confirm the CSV download fallback works, the final-save warning shows the room-change instructions without a filename, and **Weiter** leads through fullscreen exit to the persistent message.
+
+### Personality questionnaire
+
+After Phase 3, the participant first reads a separate German introduction adapted from the original questionnaire to the experiment's informal address, then answers 12 selected IPIP-5F30F-R1 items on **two pages of six items** before the final save. The introduction explains that there are no right or wrong answers, lists the five response options and asks participants to answer every statement even when unsure. All answers are required. The order follows the supplied selection: Durchsetzungsvermögen first, then Entgegenkommen. The participant sees a generic questionnaire heading, item positions and the statements; facet labels are reserved for the data and documentation. The confederate skips the introduction and both response pages and can finish independently. The preview includes the same introduction.
+
+The exact statements and original identifiers were checked against `Handbuch_Fragebogen_IPIP-5F30F-R1_202503.pdf`, March 2025, printed pages 41 (Durchsetzungsvermögen) and 44 (Entgegenkommen). Original punctuation is retained, including the absence of a final period in `e3_252`.
+
+| Page | Presentation position | Original item code | Source item number | Facet |
+|---|---|---|---|---|
+| 1 | 1 | `e3_72_R` | 72 | Durchsetzungsvermögen |
+| 1 | 2 | `e3_132_R` | 132 | Durchsetzungsvermögen |
+| 1 | 3 | `e3_222_R` | 222 | Durchsetzungsvermögen |
+| 1 | 4 | `e3_252` | 252 | Durchsetzungsvermögen |
+| 1 | 5 | `e3_312` | 312 | Durchsetzungsvermögen |
+| 1 | 6 | `e3_342` | 342 | Durchsetzungsvermögen |
+| 2 | 7 | `a4_109_R1` | 109 | Entgegenkommen |
+| 2 | 8 | `a4_169_R1` | 169 | Entgegenkommen |
+| 2 | 9 | `a4_319_R1` | 319 | Entgegenkommen |
+| 2 | 10 | `a4_349_R` | 349 | Entgegenkommen |
+| 2 | 11 | `a4_379_R` | 379 | Entgegenkommen |
+| 2 | 12 | `a4_409` | 409 | Entgegenkommen |
+
+The requested response direction is used consistently on both pages:
+
+| Saved raw value | Response label |
+|---|---|
+| 1 | trifft zu |
+| 2 | trifft eher zu |
+| 3 | neutral |
+| 4 | trifft eher nicht zu |
+| 5 | trifft nicht zu |
+
+This direction is reversed relative to the manual's scale on printed page 8. Responses are saved as selected, with no automatic recoding or trait scores. To convert a raw value to the manual's response direction during analysis, use `6 - raw_response`. That conversion alone does not specify a trait-scoring procedure. The `_R` and `_R1` suffixes are preserved as part of the original item identifiers.
+
+**Preview.** With the local server running, open `http://localhost:8000/personality_preview.html` (replace the hostname for another computer). It loads the same questionnaire module and styles as the experiment. Complete the two pages and use the download button to inspect a sample CSV. The preview does not save to the server, allocate IDs or contact pair synchronization.
+
+**Questionnaire data.** Each completed page adds one row to the participant's existing CSV with these fields:
+
+| Field | Content |
+|---|---|
+| `phase`, `step` | `personality`, `questionnaire` |
+| `questionnaire`, `questionnaire_version` | `IPIP-5F30F-R1`, `selected-12-v1` |
+| `questionnaire_page`, `questionnaire_pages` | Current page (1 or 2), total pages (2) |
+| `response` | Object mapping the six original item codes on the page to numeric raw responses |
+| Original item-code columns | The same raw responses as direct numeric columns, for example `e3_72_R` |
+| `item_metadata` | JSON array of `{code, number, position, facet, text}` for the page's six items |
+| `scale_labels` | JSON array of the five labels, in numeric order |
+| `scale_direction` | `1=trifft zu;5=trifft nicht zu` |
+
+The source `number` (for example, `72`) identifies the item in the original inventory; `position` is its presentation order within this 12-item selection. These should not be substituted for each other. Pair ID, role, conditions and test-mode properties remain available through the experiment's existing global data fields. This selected questionnaire is not the complete inventory, and the program computes no questionnaire scores.
 
 ### Incident log
 

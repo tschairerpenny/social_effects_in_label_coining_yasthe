@@ -9,6 +9,7 @@ node tests/test_incident_markers.cjs
 node tests/test_label_similarity.cjs
 node tests/test_pair_sync.cjs
 node tests/test_test_condition.cjs
+node tests/test_personality_questionnaire.cjs
 python3 -B -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
@@ -18,6 +19,7 @@ python3 -B -m unittest discover -s tests -p 'test_*.py' -v
 - Phase 1 panel checks reuse each role's display across target → filler → target trials in both conditions, covering label entry, discussion and private choice. They verify the filler-specific class, the existing filler/strategy text, the return to the default target panel, no participant panels, and the default Phase 2 filler panel before and after a term arrives. Browser rendering of the yellow/blue colors still needs a visual check.
 - Label-similarity checks cover Unicode normalization and code-point edit distance, generated distance comparisons, compound reversal with linking elements (including `CDPFANNE → PFANNENCD`), and negative cases such as arbitrary anagrams. Interaction checks cover all traffic-light colors, the condition/filler rules, manual feedback choices, confederate-only diagnostics and single submission per attempt. Missing/throwing similarity helpers are checked in both role orders to ensure received words and feedback remain usable and exact-use data still completes on both computers. The interaction harness loads the helper through the path declared in the actual HTML.
 - Test condition checks cover role/test visibility, URL validation, both startup orders, delayed synchronization, matching data and condition-specific feedback.
+- Personality questionnaire checks preserve all 12 exact source wordings, original item codes and source numbers, two pages of six items, and the requested scale (`1 = trifft zu` through `5 = trifft nicht zu`). They run the real form callback to reject missing/invalid answers, prevent duplicate submissions, and preserve numeric raw responses without recoding `_R`/`_R1` items. They check participant-only placement after private naming and before saving, then roundtrip response columns and JSON metadata through the bundled jsPsych CSV writer and the final save request. A small form substitute exercises the callback's validation; browser checks are still needed for native required fields, keyboard use and layout.
 - Server startup tests check optional ports, browser opening after binding, bind failures and interruption cleanup. On Windows with LibreOffice installed, a test also runs the batch launcher with an isolated PATH to verify the fallback interpreter and launch arguments.
 - The interaction harness checks confederate-only incident context changes, waits, retries and final access. Marker tests run the real client helper with simulated storage and transport, including reordered receipts, outages and relaunch.
 - The incident HTTP tests use temporary directories and a local Python server. If PHP CLI is on PATH, the same core checks run against PHP. They cover PIN checks, live/test and session isolation, deduplication, corrections, manual events, corrupt files and failed writes.

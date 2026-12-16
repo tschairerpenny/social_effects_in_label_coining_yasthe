@@ -11,6 +11,7 @@ var conditionExperimentDir = typeof require === 'function'
 var conditionPage = conditionReadText(conditionExperimentDir + '/main_social_basic.html', 'utf8');
 var conditionConfig = conditionReadText(conditionExperimentDir + '/resources/experiment_config.js', 'utf8');
 var conditionSimilarity = conditionReadText(conditionExperimentDir + '/resources/label_similarity.js', 'utf8');
+var conditionPersonality = conditionReadText(conditionExperimentDir + '/resources/personality_questionnaire.js', 'utf8');
 var conditionInline = Array.from(conditionPage.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g), m => m[1]).join('\n');
 
 function conditionAssert(value, message) {
@@ -112,7 +113,7 @@ function conditionHarness(search, bus) {
     view.window = { location: { search: search } };
     var factory = new Function('window', 'document', 'fetch', 'URLSearchParams', 'initJsPsych', 'PairSync',
         'jsPsychHtmlButtonResponse', 'jsPsychPairTrial', 'jsPsychPreload', 'jsPsychFullscreen',
-        conditionConfig + '\n' + conditionSimilarity + '\n' + conditionInline + '\nreturn { runExperiment: runExperiment, override: TEST_ASSERTIVENESS };');
+        conditionConfig + '\n' + conditionSimilarity + '\n' + conditionPersonality + '\n' + conditionInline + '\nreturn { runExperiment: runExperiment, override: TEST_ASSERTIVENESS };');
     view.page = factory(view.window, document, function () {
         view.fetches++;
         return { then() { return this; }, catch() { return this; } };

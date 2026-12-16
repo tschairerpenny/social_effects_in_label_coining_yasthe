@@ -2,7 +2,7 @@
 
 This fork develops and tests a German-language lab experiment on how a partner influences the labels people coin and adopt for pictured concepts. One participant and one confederate use separate browsers connected to the same server. The confederate follows a script that varies assertiveness and label goodness.
 
-The working entry point is **`main_social_basic.html`**. It implements the three experimental phases without consent, demographics, questionnaires or automatic pair-ID allocation. **`main_social.html` is an unfinished full-study scaffold**, with missing supporting files and task sections marked `TODO`.
+The working entry point is **`main_social_basic.html`**. It implements the three experimental phases followed by a two-page personality questionnaire for the participant. Consent, demographics and automatic pair-ID allocation remain outside this entry point. **`main_social.html` is an unfinished full-study scaffold**, with missing supporting files and task sections marked `TODO`.
 
 ## Repository structure
 
@@ -17,8 +17,9 @@ The experiment retains its existing folder name, including the space and trailin
 │   │   └── select_stimuli_main.py      # Regenerates stimuli from upstream Exp2 inputs
 │   └── 01_jspsych_main_social/
 │       ├── README.md                   # Detailed experiment and deployment notes
-│       ├── main_social_basic.html      # Implemented three-phase experiment
+│       ├── main_social_basic.html      # Three-phase experiment and personality questionnaire
 │       ├── main_social.html            # Unfinished full-study scaffold
+│       ├── personality_preview.html    # Interactive questionnaire preview and sample CSV download
 │       ├── local_server.py             # Static files, pair synchronization and CSV saving
 │       ├── start_local.bat             # Windows launcher for the Python server
 │       ├── resources/
@@ -26,6 +27,8 @@ The experiment retains its existing folder name, including the space and trailin
 │       │   ├── label_similarity.js      # Spelling distance and compound-part reversal hints
 │       │   ├── incident_log.js          # Confederate flag menu, pending markers and review
 │       │   ├── incident_log.css         # Discreet controls and review dialog
+│       │   ├── personality_questionnaire.js  # Exact item wording, identifiers and response collection
+│       │   ├── personality_questionnaire.css # Questionnaire layout shared with the preview
 │       │   ├── pair_sync.js            # Handshake, polling, retries and shared-step barriers
 │       │   └── plugin-pair-trial.js     # Custom jsPsych screens and timer cleanup
 │       ├── jspsych/                    # Bundled jsPsych 7.3.0 and plugins
@@ -88,7 +91,17 @@ The launcher also exposes the test condition selector when **Confederate** and *
 2. **Sender–receiver task:** both people must click **Weiter** after reading their Phase 2 instructions before either enters the task. The participant describes a picture. The confederate sees the description and a traffic light, then supplies **Richtig** or **Falsch** feedback; the current implementation does not present a picture-selection grid to the confederate. Both must acknowledge each feedback screen before the next attempt or concept. There are up to three attempts per concept.
 3. **Private naming:** the participant names the pictures again without the confederate. Responses are scored for adoption of the confederate's assigned label.
 
+After private naming, the participant reads a separate German introduction, then completes **12 selected personality items on two pages**, six items per page. Every item requires one response. Page 1 contains the six Durchsetzungsvermögen items and page 2 the six Entgegenkommen items, in the supplied order; participant screens use a generic heading without facet labels. The confederate skips the introduction and questionnaire.
+
 After Phase 2, the confederate's transition and persistent final screen give the same neutral instructions to leave the room, contact the experimenter and continue the last part in another room. Before leaving, the confederate should wait for saving and fullscreen exit to finish, acknowledge any download-fallback warning with **Weiter**, and leave the room-change instructions visible. The participant waits until alone before clicking **Weiter** to enter Phase 3.
+
+### Personality questionnaire and preview
+
+Open `http://localhost:8000/personality_preview.html` while the local server is running to try the same questionnaire layout independently of the paired experiment. The preview uses the same item and form code as the experiment. It does not write session data to the server or contact the pair synchronization endpoint; its download button produces a sample CSV from the preview responses.
+
+The response scale is **1 = trifft zu, 2 = trifft eher zu, 3 = neutral, 4 = trifft eher nicht zu, 5 = trifft nicht zu**. Its direction follows the requested experiment design and is reversed relative to the manual. The CSV retains these raw values without recoding or computing trait scores. To express a raw answer in the manual's response direction during analysis, use `6 - raw_response`.
+
+The exact wording and original codes come from `Handbuch_Fragebogen_IPIP-5F30F-R1_202503.pdf` (March 2025), printed pages 41 and 44; the original scale is on printed page 8. This is a selected 12-item questionnaire, rather than the complete inventory. The [experiment guide](<social_effects_in_label_coining-main 2/01_jspsych_main_social/README.md#personality-questionnaire>) documents every identifier and the saved fields.
 
 ### Recording incidents
 
@@ -144,6 +157,8 @@ The basic experiment saves after Phase 1, Phase 2 and at completion, updating th
 
 If server saving fails, the browser downloads the CSV instead. A final-save failure requires **Weiter** to continue; the confederate's warning also shows the neutral room-change instructions and omits the filename from the page. Downloaded filenames retain the role for data handling. Data includes pair ID, role, effective and assigned assertiveness, test-condition override, label list and test mode, plus trial-specific concept and response fields. Pair the two roles' files using `pair_id` and the relevant trial identifiers.
 
+Each completed personality page adds a `phase=personality` row to the participant's existing CSV. The original codes (for example, `e3_72_R`) are direct numeric response columns and keys in `response`. `item_metadata` preserves each code, source item number, presentation position, facet and exact text. Source item numbers such as `72` are distinct from the displayed positions `1`–`12`; the original `_R` and `_R1` suffixes remain part of the codes and do not trigger automatic scoring. The row also records the questionnaire version, page and response scale.
+
 ## Stimuli and unfinished work
 
 The supplied stimuli are provisional outputs based on Exp2 pilot ratings. All 20 referenced images are present; the picture folder currently also contains four unused images. Running the experiment with these files does not require regenerating them.
@@ -163,6 +178,7 @@ node tests/test_incident_markers.cjs
 node tests/test_label_similarity.cjs
 node tests/test_pair_sync.cjs
 node tests/test_test_condition.cjs
+node tests/test_personality_questionnaire.cjs
 python3 -B -m unittest discover -s tests -p 'test_*.py' -v
 ```
 

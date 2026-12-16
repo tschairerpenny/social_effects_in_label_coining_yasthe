@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html>
 <!--
-    Main experiment, BASIC version: only the three main phases (no consent, demographics,
-    questionnaire, ID queue). Two computers, one session per pair. Read README.md first.
+    Main experiment, BASIC version: three main phases and a final personality questionnaire
+    (no consent, demographics or ID queue). Two computers, one session per pair. Read README.md first.
 
     How it is started (by the experimenter):
       1. On ONE computer, double-click start_local.bat (or upload to a PHP server).
@@ -20,6 +20,7 @@
       1. Grounding: both enter a label -> both labels shown -> timed discussion (or both confirm early) -> private choice
       2. Sender-receiver: naive describes the picture, confederate clicks "richtig"/"falsch" (max 3 attempts)
       3. Private naming: confederate leaves, naive names every picture again
+      4. Personality questionnaire: naive answers 12 IPIP items on two pages
 -->
 
 <head>
@@ -30,7 +31,9 @@
     <script src="jspsych/plugin-fullscreen.js"></script>
     <script src="jspsych/plugin-preload.js"></script>
     <script src="resources/plugin-pair-trial.js"></script>
+    <script src="resources/personality_questionnaire.js"></script>
     <link href="jspsych/jspsych.css" rel="stylesheet" type="text/css" />
+    <link href="resources/personality_questionnaire.css" rel="stylesheet" type="text/css" />
 
     <!-- all changeable parameters (conditions, timing, trial numbers, confederate behaviour) -->
     <script src="resources/experiment_config.js"></script>
@@ -1073,6 +1076,17 @@
             conditional_function: function () { return !isConf; },
         };
 
+        // Private questionnaire: no partner waits, and the final save includes both pages.
+        var personality_instructions = {
+            timeline: [PersonalityQuestionnaire.createIntroduction(jsPsychPairTrial)],
+            conditional_function: function () { return !isConf; },
+        };
+
+        var personality_questionnaire = {
+            timeline: PersonalityQuestionnaire.createTimeline(jsPsychPairTrial),
+            conditional_function: function () { return !isConf; },
+        };
+
         //-------------------------------------------------------------------------------------------------------------------------------------------------------------------------//
         //----------------------End--------------------------------------------------------------------------------------------------------------------------------------------------//
         //-------------------------------------------------------------------------------------------------------------------------------------------------------------------------//
@@ -1103,7 +1117,7 @@
             phase2_instruction_pages,
             [phase2_ready],
             phase2_trials,
-            [saveTrial(false), phase2_end, phase3, saveTrial(true), exit_fullscreen, final]
+            [saveTrial(false), phase2_end, phase3, personality_instructions, personality_questionnaire, saveTrial(true), exit_fullscreen, final]
         );
 
         jsPsych.run(timeline);
